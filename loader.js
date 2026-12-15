@@ -32,14 +32,10 @@
         loader.removeAttribute("role");
         loader.addEventListener("click", e => e.stopPropagation());
     } else {
-        function finish() {
-            clearTimeout(timeout);
+        window.addEventListener("site-ready", () => {
             cancelAnimationFrame(frame);
             loader.classList.add("done");
-        }
-        // An unavailable engine or CDN must not trap visitors on the loader.
-        const timeout = setTimeout(finish, 15000);
-        window.addEventListener("ascii-ready", finish, { once: true });
+        }, { once: true });
     }
 
     const ctx = loader.querySelector("canvas").getContext("2d");

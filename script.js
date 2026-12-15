@@ -1,17 +1,20 @@
-import { background, estuary, wordmark } from "asciify-engine/kit";
-
 const hero = document.querySelector("#hero");
-const bg = hero ? background(hero, {
-    preset: estuary,
-    lazy: false,
-    clear: document.querySelector("#hero .copy"),
-    cellSize: 12,
-    cursor: "lantern",
-}) : null;
-
 const footerMarkEl = document.querySelector("#footer-wordmark");
-let footerMark = null;
-async function renderWordmark() {
+let bg, footerMark;
+
+async function initAscii() {
+    const { background, estuary, wordmark } = await import("asciify-engine/kit");
+    bg = background(hero, {
+        preset: estuary,
+        lazy: false,
+        clear: document.querySelector("#hero .copy"),
+        cellSize: 12,
+        cursor: "lantern",
+    });
+    await Promise.allSettled([bg.field?.ready, renderWordmark(wordmark)]);
+}
+
+async function renderWordmark(wordmark) {
     const font = '"Unbounded", sans-serif';
     const fontWeight = 800;
     try {
@@ -33,19 +36,25 @@ async function renderWordmark() {
     }
 }
 
-// Preload the local avatar while the status request runs independently.
-Promise.allSettled([
-    document.querySelector(".image-thing").decode(),
-    bg?.field?.ready,
-    footerMarkEl && renderWordmark(),
-    document.fonts.ready
-]).then(() => {
+async function prepareSite() {
+    const pageLoaded = document.readyState === "complete" ? Promise.resolve() :
+        new Promise(resolve => window.addEventListener("load", resolve, { once: true }));
+
+    // Status adds its own images and icons, so collect assets only after it settles.
+    await Promise.allSettled([pageLoaded, create(), initAscii()]);
+    await Promise.allSettled(Array.from(document.images, image => image.decode()));
+    await document.fonts.ready;
     bg?.field?.redraw();
     footerMark?.field?.redraw();
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-        window.dispatchEvent(new Event("ascii-ready"));
-    }));
-});
+}
+
+prepareSite().catch(error => console.warn("Using available site assets:", error))
+    .finally(() => {
+        // Let the completed layout paint underneath the opaque loader.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            window.dispatchEvent(new Event("site-ready"));
+        }));
+    });
 
 window.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !bg?.field) return;
@@ -150,7 +159,12 @@ async function create() {
                 const stpresence = document.querySelector(".stpresence");
                 const i = document.createElement("img");
                 i.src = await fixlink(data.image);
-                stpresence.appendChild(i);
+                try {
+                    await i.decode();
+                    stpresence.appendChild(i);
+                } catch {
+                    stpresence.style.display = "none";
+                }
             }
             const p = document.createElement("p");
             p.className = "marquee";
@@ -226,7 +240,6 @@ async function create() {
         }, 1000);
     }
 }
-create();
 
 const bgMusic = document.getElementById('bg-music');
 const muteBtn = document.getElementById('mute-btn');
