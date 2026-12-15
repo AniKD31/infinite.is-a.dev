@@ -3,6 +3,7 @@ import { background, estuary, wordmark } from "asciify-engine/kit";
 const hero = document.querySelector("#hero");
 const bg = hero ? background(hero, {
     preset: estuary,
+    lazy: false,
     clear: document.querySelector("#hero .copy"),
     cellSize: 12,
     cursor: "lantern",
@@ -10,25 +11,46 @@ const bg = hero ? background(hero, {
 
 const footerMarkEl = document.querySelector("#footer-wordmark");
 let footerMark = null;
-if (footerMarkEl) {
+async function renderWordmark() {
+    const font = '"Unbounded", sans-serif';
+    const fontWeight = 800;
     try {
-        footerMark = wordmark(footerMarkEl, {
-            text: "IИFINITE",
-            assemble: "scroll",
-            look: { hover: "trail" }
+        await document.fonts.load(`${fontWeight} 100px ${font}`, "infinite");
+        footerMark = wordmark(footerMarkEl.querySelector(".wordmark-art"), {
+            lazy: false,
+            text: "infinite",
+            font,
+            fontWeight,
+            look: {
+                cellSize: Math.max(4, Math.min(8, footerMarkEl.clientWidth / 190)),
+                hover: "none"
+            }
         });
-        if (footerMark && footerMark.supported !== false) {
-            const fallback = footerMarkEl.querySelector(".ascii-fallback");
-            if (fallback) fallback.style.display = "none";
-        }
+        await footerMark.field?.ready;
+        if (footerMark.supported) footerMarkEl.classList.add("live");
     } catch (err) {
-        console.warn("Using static ASCII banner fallback for footer wordmark:", err);
+        console.warn("Using static footer lettering:", err);
     }
 }
 
+// Keep presence independent of the first painted ASCII frames.
+Promise.allSettled([
+    bg?.field?.ready,
+    footerMarkEl && renderWordmark(),
+    document.fonts.ready
+]).then(() => {
+    bg?.field?.redraw();
+    footerMark?.field?.redraw();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.dispatchEvent(new Event("ascii-ready"));
+    }));
+});
+
 window.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !bg?.field) return;
-    bg.field.pulse({ x: e.clientX, y: e.clientY });
+    // The field expects CSS pixels relative to its canvas, even after scrolling.
+    const rect = bg.field.canvas.getBoundingClientRect();
+    bg.field.pulse({ x: e.clientX - rect.left, y: e.clientY - rect.top });
 });
 
 window.addEventListener("pagehide", () => {
@@ -63,19 +85,8 @@ async function fetchPresence() {
 }
 
 async function create() {
-    const loader = document.querySelector(".loader");
-    const body = document.querySelector("body");
-    body.style.overflow = "hidden";
-
     const data = await fetchPresence();
-    if (!data) {
-        body.style.overflowY = "auto";
-        loader.style.opacity = "0%";
-        setTimeout(() => {
-            loader.style.display = "none";
-        }, 1500);
-        return;
-    }
+    if (!data) return;
 
     const stleft = document.querySelector(".stleft");
     const stdown = document.querySelector(".stdown");
@@ -208,12 +219,6 @@ async function create() {
             }
         }, 1000);
     }
-
-    body.style.overflowY = "auto";
-    loader.style.opacity = "0%";
-    setTimeout(() => {
-        loader.style.display = "none";
-    }, 1500);
 }
 create();
 

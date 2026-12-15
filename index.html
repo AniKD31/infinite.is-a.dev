@@ -7,7 +7,7 @@
     <link rel="icon" href="/assets/thing-modified.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700;800&family=Kanit:wght@500;600;700;800;900&family=Montserrat:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700;800&family=Kanit:wght@500;600;700;800;900&family=Montserrat:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script type="importmap">
       {
@@ -34,18 +34,21 @@
           yChannelSelector="G" />
       </filter>
     </svg>
-    <div class="loader" style="position: fixed; display: flex; justify-content: center; align-items: center; flex-direction: column; height: 120vh; width: 100vw; background-color: #0c0c0b; z-index: 1000; top:0px; left:0px; transition: all ease-in-out 0.7s; "><div class="momentum"></div></div>
-
-    <div id="volume-container">
-      <button id="mute-btn">
-        <i class="fa-solid fa-volume-high"></i>
-      </button>
-      <input type="range" id="volume-slider" min="0" max="100" value="50">
-      <span id="volume-text">50%</span>
+    <div class="loader" role="status" aria-label="Loading infinite">
+      <canvas width="960" height="480" aria-hidden="true"></canvas>
     </div>
+    <script src="loader.js"></script>
+
     <audio id="bg-music" src="biomefest.mp3" loop autoplay></audio>
 
     <div class="dstat" style="display: flex;">
+      <div id="volume-container">
+        <button id="mute-btn" aria-label="Toggle sound">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+        <input type="range" id="volume-slider" aria-label="Volume" min="0" max="100" value="50">
+        <span id="volume-text">50%</span>
+      </div>
       <div class="stcard">
         <div class="stleft"></div>
         <div class="stmiddle"></div>
@@ -113,20 +116,13 @@
         </div>
       </div>
     </div>
-    <div class="bottom-footer" style="display: flex;">
-      <div id="footer-wordmark" class="footer-wordmark" aria-label="IИFINITE">
-        <pre class="ascii-fallback">██╗██╗  ██╗███████╗██╗███╗   ██╗██╗████████╗███████╗
-██║██║ ██╔╝██╔════╝██║████╗  ██║██║╚══██╔══╝██╔════╝
-██║█████╔╝ █████╗  ██║██╔██╗ ██║██║   ██║   █████╗  
-██║██╔═██╗ ██╔══╝  ██║██║╚██╗██║██║   ██║   ██╔══╝  
-██║██║  ██╗██║     ██║██║ ╚████║██║   ██║   ███████╗
-╚═╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═══╝╚═╝   ╚═╝   ╚══════╝</pre>
+    <div class="bottom-footer">
+      <div id="footer-wordmark" class="footer-wordmark">
+        <span class="ascii-fallback">infinite</span>
+        <div class="wordmark-art" aria-hidden="true"></div>
       </div>
-      <p title="fuck around and find out">
-        Copyright INFINITE31 2024-2025 
-      </p>
     </div>
-    <script crossorigin="anonymous" src="https://kit.fontawesome.com/abfc8d42c6.js"></script>
+    <script async crossorigin="anonymous" src="https://kit.fontawesome.com/abfc8d42c6.js"></script>
     <script type="module" src="script.js"></script>
   </body>
 </html>

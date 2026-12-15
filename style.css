@@ -45,6 +45,8 @@ body {
 }
 
 body {
+  --status-height: 70px;
+  padding-top: var(--status-height);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -266,58 +268,42 @@ body {
 }
 
 .bottom-footer {
-  min-height: 28vh;
-  width: 100vw;
-  padding: 40px 20px 36px;
-  background-color: transparent;
+  width: 100%;
+  padding: 40px 4vw 0;
+  background: linear-gradient(transparent, rgb(12 12 11 / 52%) 45%);
   display: flex;
-  flex-direction: column;
   justify-content: center;
-  align-items: center;
-  gap: 22px;
   position: relative;
   z-index: 1;
 }
 
 .footer-wordmark {
-  width: 100%;
-  max-width: 920px;
-  min-height: 120px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  width: min(100%, 1320px);
+  aspect-ratio: 4.5;
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
 }
 
-.footer-wordmark .ascii-fallback {
-  font-family: var(--font-mono);
-  font-size: clamp(7px, 1.35vw, 13px);
-  line-height: 1.15;
-  letter-spacing: 0.04em;
-  color: var(--ascii-ink);
+/* Crop the engine's 1800 × 520 canvas to the lettering. */
+.wordmark-art {
+  --ascii-ink-strong: var(--foreground-strong);
+  position: absolute;
+  width: 108.46%;
+  height: 141%;
+  left: -4.32%;
+  top: -9.9%;
+}
+
+.ascii-fallback {
+  display: block;
   text-align: center;
-  user-select: none;
-  white-space: pre;
-  transition: color 0.3s ease;
-}
-
-.footer-wordmark:hover .ascii-fallback {
+  font: 800 19cqw / 1.17 "Unbounded", sans-serif;
   color: var(--ascii-ink-strong);
 }
 
-.bottom-footer p {
-  padding: 10px 18px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  color: var(--muted);
-  -webkit-backdrop-filter: url(#liquid-glass-distortion);
-  backdrop-filter: url(#liquid-glass-distortion);
-  background-color: rgba(20, 20, 19, 0.72);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+.footer-wordmark.live .ascii-fallback {
+  opacity: 0;
 }
 
 @media only screen and (max-width: 998px) {
@@ -334,22 +320,25 @@ body {
 }
 
 .dstat {
-  width: 100%;
-  height: 70px;
+  width: min(90%, 450px);
+  height: var(--status-height);
   display: flex;
   justify-content: center;
   align-items: flex-start;
   background-color: transparent;
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
+  margin-inline: auto;
+  pointer-events: none;
   z-index: 100;
   top: 0;
 }
 
 .dstat .stcard {
+  pointer-events: auto;
   margin-top: 10px;
   height: 100%;
-  width: 90%;
-  max-width: 450px;
+  width: 100%;
   display: flex;
   justify-content: flex-start;
   align-items: center;
@@ -462,67 +451,38 @@ body {
   animation: marquee 10s linear infinite;
 }
 
-.momentum {
-  margin-bottom: 100px;
-  --uib-size: 60px;
-  --uib-speed: 1s;
-  --uib-color: var(--foreground);
-  position: relative;
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: var(--background);
+  display: grid;
+  place-items: center;
+  transition: opacity .4s, visibility .4s;
+}
+.loader canvas { width: min(96vw, 480px, 110vh); }
+.loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
+.loader nav {
+  position: absolute;
+  bottom: 6%;
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: center;
-  height: var(--uib-size);
-  width: var(--uib-size);
-  animation: rotate01561 var(--uib-speed) linear infinite;
-  top: -20px;
+  width: min(96%, 660px);
 }
-
-.momentum::before,
-.momentum::after {
-  content: "";
-  height: 25%;
-  width: 25%;
-  border-radius: 50%;
-  background-color: var(--uib-color);
+.loader button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: 500 12px var(--font-mono);
+  padding: 9px 12px;
+  cursor: pointer;
 }
-
-.momentum::before {
-  animation: wobble290123 calc(var(--uib-speed) * 1.25) ease-in-out infinite;
-  margin-right: 10%;
-}
-
-.momentum::after {
-  animation: wobble9123 calc(var(--uib-speed) * 1.25) ease-in-out infinite;
-}
-
-@keyframes wobble9123 {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(calc(var(--uib-size) * 0.2)) scale(1.1);
-  }
-}
-
-@keyframes wobble290123 {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(calc(var(--uib-size) * -0.2)) scale(1.1);
-  }
-}
-
-@keyframes rotate01561 {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
+.loader button:hover { border-color: var(--muted); }
+.loader button[aria-pressed=true] { color: var(--background); background: var(--foreground); }
+.loader a { font: 13px var(--font-mono); padding: 10px; }
 
 @keyframes marquee {
   from {
@@ -557,9 +517,10 @@ body {
 }
 
 #volume-container {
-  position: fixed;
-  top: 20px;
-  right: 20px;
+  position: absolute;
+  pointer-events: auto;
+  top: calc(100% + 20px);
+  left: 0;
   height: 35px;
   width: 35px;
   z-index: 2000;
@@ -575,7 +536,7 @@ body {
   transition: width 0.3s ease-in-out, border-color 0.2s ease;
 }
 
-#volume-container:hover {
+#volume-container:is(:hover, :focus-within) {
   width: 155px;
   border-color: var(--border-strong);
 }
@@ -610,7 +571,7 @@ body {
   background: transparent;
 }
 
-#volume-container:hover #volume-slider {
+#volume-container:is(:hover, :focus-within) #volume-slider {
   opacity: 1;
 }
 
@@ -624,17 +585,10 @@ body {
   transition: opacity 0.3s;
 }
 
-#volume-container:hover #volume-text {
+#volume-container:is(:hover, :focus-within) #volume-text {
   opacity: 1;
 }
 
-@media only screen and (max-width: 880px) {
-  #volume-container {
-    top: 90px;
-    left: 20px;
-    right: auto;
-  }
-}
 
 #volume-slider:focus {
   outline: none;
