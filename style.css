@@ -361,6 +361,14 @@ body {
   max-width: 50px;
 }
 
+.dstat .stcard .stleft:empty::before {
+  content: "";
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: center / cover url("/assets/thing-modified.png");
+}
+
 .dstat .stcard .stleft img {
   width: 40px;
   height: 40px;

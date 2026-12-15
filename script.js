@@ -33,8 +33,9 @@ async function renderWordmark() {
     }
 }
 
-// Keep presence independent of the first painted ASCII frames.
+// Preload the local avatar while the status request runs independently.
 Promise.allSettled([
+    document.querySelector(".image-thing").decode(),
     bg?.field?.ready,
     footerMarkEl && renderWordmark(),
     document.fonts.ready
@@ -104,7 +105,12 @@ async function create() {
     } else if (data.status == "Dnd") {
         img.style.border = "2px solid #78766f";
     }
-    stleft.appendChild(img);   
+    try {
+        await img.decode();
+        stleft.appendChild(img);
+    } catch {
+        // Keep the local profile image if the remote avatar is unavailable.
+    }
 
     if (data.status == "Offline") {
         const delta = data.delta;
