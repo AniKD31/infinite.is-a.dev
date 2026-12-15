@@ -7,6 +7,15 @@
     let mode = isPreview ? preview : 1 + Math.floor(Math.random() * names.length);
     let start = performance.now();
     let frame;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let siteReady = false;
+    let fadeAfter = mode === 2 && !reducedMotion ? Infinity : 0;
+
+    function finishIfReady() {
+        if (!siteReady || performance.now() < fadeAfter) return;
+        cancelAnimationFrame(frame);
+        loader.classList.add("done");
+    }
     if (isPreview) {
         const nav = document.createElement("nav");
         nav.setAttribute("aria-label", "Loading screen previews");
@@ -20,7 +29,7 @@
                 mode = i + 1;
                 history.replaceState(null, "", "?loader=" + mode);
                 start = performance.now();
-                draw(0);
+                draw(reducedMotion ? 1.4 : 0);
             };
             nav.append(button);
         });
@@ -33,8 +42,8 @@
         loader.addEventListener("click", e => e.stopPropagation());
     } else {
         window.addEventListener("site-ready", () => {
-            cancelAnimationFrame(frame);
-            loader.classList.add("done");
+            siteReady = true;
+            finishIfReady();
         }, { once: true });
     }
 
@@ -63,12 +72,17 @@
             }
         } else if (mode === 2) {
             const word = "infinite";
-            const phase = t % 3;
+            // Only the gallery loops. Keep the final word intact on slow loads.
+            const phase = isPreview ? t % 3 : t;
             for (let i = 0; i < word.length; i++) {
-                const locked = phase > .14 * i && phase < 2.9 - .04 * i;
+                const locked = phase > .14 * i && (!isPreview || phase < 2.9 - .04 * i);
                 const glyph = chars[1 + (Math.floor(t * 15) + i * 7) % 9];
                 print(locked ? word[i] : glyph, (i - 3.5) * 36, 0,
                     locked ? 1 : .44, '800 48px "Unbounded", monospace');
+            }
+            if (!isPreview && fadeAfter === Infinity && phase > .14 * (word.length - 1)) {
+                // Hold the fully drawn word briefly before allowing the fade.
+                fadeAfter = performance.now() + 400;
             }
         } else if (mode === 3) {
             for (let i = -25; i <= 25; i++) {
@@ -109,7 +123,7 @@
         }
         print(mode === 2 ? "L O A D I N G" : "I N F I N I T E  _.", 0, 108, .72, "11px monospace");
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (reducedMotion) {
         draw(1.4);
     } else {
         let last = -Infinity;
@@ -119,6 +133,7 @@
                 last = now;
             }
             frame = requestAnimationFrame(tick);
+            if (siteReady) finishIfReady();
         }
         tick(start);
     }
