@@ -1,36 +1,38 @@
-<html lang="en" class="dark" data-theme="dark" style="height: 100vh; color-scheme: dark;">
+<!DOCTYPE html>
+<html lang="en" class="dark" data-theme="dark">
   <head>
-    <title>
-      INFINITE_. 
-    </title>
+    <meta charset="UTF-8">
+    <title>INFINITE_.</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/assets/thing-modified.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700;800&family=Kanit:wght@500;600;700;800;900&family=Montserrat:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://esm.sh" crossorigin>
+    <link rel="modulepreload" href="https://esm.sh/asciify-engine@5.1.36/kit">
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500&family=Kanit:wght@700;800&family=Space+Grotesk:wght@500&family=Unbounded:wght@800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script type="importmap">
       {
         "imports": {
-          "asciify-engine": "https://esm.sh/asciify-engine",
-          "asciify-engine/kit": "https://esm.sh/asciify-engine/kit"
+          "asciify-engine": "https://esm.sh/asciify-engine@5.1.36",
+          "asciify-engine/kit": "https://esm.sh/asciify-engine@5.1.36/kit"
         }
       }
     </script>
   </head>
-  <body id="hero" style="height: auto;">
-    <svg style="position: absolute; width: 0; height: 0;">
-      <filter id="liquid-glass-distortion">
-        <feTurbulence 
-          type="fractalNoise" 
-          baseFrequency="0.012 0.02" 
-          numOctaves="1" 
+  <body id="hero">
+    <svg aria-hidden="true" focusable="false" style="position: absolute; width: 0; height: 0;">
+      <filter id="liquid-glass-distortion" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.012 0.02"
+          numOctaves="1"
           result="noise" />
-        <feDisplacementMap 
-          in="SourceGraphic" 
-          in2="noise" 
-          scale="40" 
-          xChannelSelector="R" 
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="noise"
+          scale="40"
+          xChannelSelector="R"
           yChannelSelector="G" />
       </filter>
     </svg>
@@ -39,11 +41,11 @@
     </div>
     <script src="loader.js"></script>
 
-    <audio id="bg-music" src="biomefest.mp3" loop autoplay></audio>
+    <audio id="bg-music" src="biomefest.mp3" loop preload="none"></audio>
 
-    <div class="dstat" style="display: flex;">
+    <div class="dstat">
       <div id="volume-container">
-        <button id="mute-btn" aria-label="Toggle sound">
+        <button id="mute-btn" type="button" aria-label="Toggle sound">
           <i class="fa-solid fa-volume-high"></i>
         </button>
         <input type="range" id="volume-slider" aria-label="Volume" min="0" max="100" value="50">
@@ -56,38 +58,27 @@
           <div class="stpresence"></div>
           <div class="ststatus">
             <div class="stup">
-              <h1>
-                INFINITE_. 
-              </h1>
+              <h1>INFINITE_.</h1>
             </div>
-            <div class="stdown">
-            </div>
+            <div class="stdown"></div>
           </div>
-
         </div>
       </div>
     </div>
-    <div class="container" style="height: auto; min-height: 100vh; display: flex;">
 
+    <div class="container">
       <div class="img">
-        <a><img class="image-thing" src="/assets/thing-modified.png"></a>
-        <div class="line">
-        </div> 
+        <a><img class="image-thing" src="/assets/thing-modified.png" alt="INFINITE_." width="400" height="400" decoding="async" fetchpriority="high"></a>
+        <div class="line"></div>
       </div>
 
       <div class="card">
         <div class="top copy">
-          <h1 class="helio">
-            INFINITE_.
-          </h1>
-          <p>
-            I'm infinite, I like to do networking and AI stuff...
-          </p>
+          <h1 class="helio">INFINITE_.</h1>
+          <p>I'm infinite, I like to do networking and AI stuff...</p>
         </div>
         <div class="middle">
-          <h1>
-            Contact -
-          </h1>
+          <h1>Contact -</h1>
           <div class="boxes">
             <a title="Github Profile" href="https://github.com/infinite31"><i class="fa-brands fa-github"></i></a>
             <a title="Instagram Profile" href="https://instagram.com/infinite31_"><i class="fa-brands fa-instagram"></i></a>
@@ -96,33 +87,33 @@
           </div>
         </div>
         <div class="bottom">
-          <h1>
-            Skills -
-          </h1>
+          <h1>Skills -</h1>
           <div class="boxes">
-            <a title="Python"><img src="/assets/icons8-python.svg"></a>
-            <a title="Javascript"><img src="/assets/icons8-javascript.svg"></a>
-            <a title="HTML"><img src="/assets/icons8-html-5.svg"></a>
-            <a title="CSS"><img src="/assets/icons8-css3.svg"></a>
-            <a title="MongoDB"><img src="/assets/icons8-mongodb.svg"></a>
+            <a title="Python"><img src="/assets/icons8-python.svg" alt="Python" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="Javascript"><img src="/assets/icons8-javascript.svg" alt="Javascript" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="HTML"><img src="/assets/icons8-html-5.svg" alt="HTML" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="CSS"><img src="/assets/icons8-css3.svg" alt="CSS" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="MongoDB"><img src="/assets/icons8-mongodb.svg" alt="MongoDB" width="38" height="38" loading="lazy" decoding="async"></a>
           </div>
           <div class="boxes-2">
-            <a title="Flask Apps"><img src="/assets/icons8-flask.svg"></a>
-            <a title="Django"><img src="/assets/icons8-django.svg"></a>
-            <a title="Adobe Photoshop"><img src="/assets/icons8-adobe-photoshop.svg"></a>
-            <a title="PHP"><img src="/assets/icons8-php-logo.svg"></a>
-            <a title="Verified Googler"><img src="/assets/icons8-google.svg"></a>
+            <a title="Flask Apps"><img src="/assets/icons8-flask.svg" alt="Flask Apps" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="Django"><img src="/assets/icons8-django.svg" alt="Django" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="Adobe Photoshop"><img src="/assets/icons8-adobe-photoshop.svg" alt="Adobe Photoshop" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="PHP"><img src="/assets/icons8-php-logo.svg" alt="PHP" width="38" height="38" loading="lazy" decoding="async"></a>
+            <a title="Verified Googler"><img src="/assets/icons8-google.svg" alt="Verified Googler" width="38" height="38" loading="lazy" decoding="async"></a>
           </div>
         </div>
       </div>
     </div>
+
     <div class="bottom-footer">
       <div id="footer-wordmark" class="footer-wordmark">
         <span class="ascii-fallback">infinite</span>
         <div class="wordmark-art" aria-hidden="true"></div>
       </div>
     </div>
-    <script async crossorigin="anonymous" src="https://kit.fontawesome.com/abfc8d42c6.js"></script>
+
+    <script defer crossorigin="anonymous" src="https://kit.fontawesome.com/abfc8d42c6.js"></script>
     <script type="module" src="script.js"></script>
   </body>
 </html>

@@ -1,285 +1,408 @@
 const hero = document.querySelector("#hero");
 const footerMarkEl = document.querySelector("#footer-wordmark");
-let bg, footerMark;
+const previewParam = Number(new URLSearchParams(location.search).get("loader"));
+const isLoaderPreview = Number.isInteger(previewParam) && previewParam >= 1 && previewParam <= 6;
 
-async function initAscii() {
-    const { background, estuary, wordmark } = await import("asciify-engine/kit");
-    bg = background(hero, {
-        preset: estuary,
-        lazy: false,
-        clear: document.querySelector("#hero .copy"),
-        cellSize: 12,
-        cursor: "lantern",
+let bg = null;
+let footerMark = null;
+let wordmarkObserver = null;
+let trackTimer = null;
+let isDestroyed = false;
+
+function withTimeout(promise, ms) {
+    if (!promise) return Promise.resolve();
+    return new Promise((resolve) => {
+        const timer = setTimeout(resolve, ms);
+        Promise.resolve(promise).then(
+            (value) => { clearTimeout(timer); resolve(value); },
+            () => { clearTimeout(timer); resolve(); },
+        );
     });
-    await Promise.allSettled([bg.field?.ready, renderWordmark(wordmark)]);
 }
 
-async function renderWordmark(wordmark) {
+function attachContextLossGuard(container) {
+    const canvas = container?.querySelector("canvas");
+    if (!canvas) return;
+    canvas.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+    }, false);
+}
+
+async function initHeroAscii(kitPromise) {
+    try {
+        const { background, estuary } = await kitPromise;
+        if (isDestroyed) return;
+        bg = background(hero, {
+            preset: estuary,
+            lazy: false,
+            clear: document.querySelector("#hero .copy"),
+            cellSize: 12,
+            cursor: "lantern",
+        });
+        attachContextLossGuard(hero);
+        await withTimeout(bg.field?.ready, 2500);
+    } catch (err) {
+        console.warn("ASCII background unavailable:", err);
+    }
+}
+
+async function mountWordmark(kitPromise) {
+    if (footerMark || isDestroyed || !footerMarkEl) return;
     const font = '"Unbounded", sans-serif';
     const fontWeight = 800;
     try {
-        await document.fonts.load(`${fontWeight} 100px ${font}`, "infinite");
-        footerMark = wordmark(footerMarkEl.querySelector(".wordmark-art"), {
-            lazy: false,
+        const [{ wordmark }] = await Promise.all([
+            kitPromise,
+            withTimeout(document.fonts.load(`${fontWeight} 100px ${font}`, "infinite"), 3000),
+        ]);
+        if (isDestroyed || footerMark) return;
+        const artContainer = footerMarkEl.querySelector(".wordmark-art");
+        footerMark = wordmark(artContainer, {
+            lazy: true,
             text: "infinite",
             font,
             fontWeight,
             look: {
                 cellSize: Math.max(4, Math.min(8, footerMarkEl.clientWidth / 190)),
-                hover: "none"
-            }
+                hover: "none",
+            },
         });
-        await footerMark.field?.ready;
-        if (footerMark.supported) footerMarkEl.classList.add("live");
+        attachContextLossGuard(artContainer);
+        await withTimeout(footerMark.field?.ready, 4000);
+        if (footerMark?.supported) {
+            footerMarkEl.classList.add("live");
+            footerMark.field?.redraw();
+        }
     } catch (err) {
         console.warn("Using static footer lettering:", err);
     }
 }
 
-async function prepareSite() {
-    const pageLoaded = document.readyState === "complete" ? Promise.resolve() :
-        new Promise(resolve => window.addEventListener("load", resolve, { once: true }));
-
-    // Status adds its own images and icons, so collect assets only after it settles.
-    await Promise.allSettled([pageLoaded, create(), initAscii()]);
-    await Promise.allSettled(Array.from(document.images, image => image.decode()));
-    await document.fonts.ready;
-    bg?.field?.redraw();
-    footerMark?.field?.redraw();
+function setupLazyWordmark(kitPromise) {
+    if (!footerMarkEl) return;
+    if (!("IntersectionObserver" in window)) {
+        mountWordmark(kitPromise);
+        return;
+    }
+    wordmarkObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            wordmarkObserver.disconnect();
+            wordmarkObserver = null;
+            mountWordmark(kitPromise);
+        }
+    }, { rootMargin: "300px 0px" });
+    wordmarkObserver.observe(footerMarkEl);
 }
 
-prepareSite().catch(error => console.warn("Using available site assets:", error))
-    .finally(() => {
-        // Let the completed layout paint underneath the opaque loader.
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            window.dispatchEvent(new Event("site-ready"));
-        }));
-    });
+async function prepareSite() {
+    if (isLoaderPreview) return;
+
+    const kitPromise = import("asciify-engine/kit");
+
+    // Fetch and decode Discord presence before fading the loader so the status pill never pops in blank.
+    const presenceReady = withTimeout(renderPresence(), 3500);
+
+    // Defer below-the-fold ASCII wordmark until approaching viewport to cut startup GPU load in half.
+    setupLazyWordmark(kitPromise);
+
+    const heroImg = document.querySelector(".image-thing");
+    const heroImgReady = heroImg
+        ? withTimeout(heroImg.decode().catch(() => {}), 1500)
+        : Promise.resolve();
+
+    const displayFontReady = withTimeout(
+        document.fonts.load('800 54px "Kanit"', "INFINITE_."),
+        1500
+    );
+
+    await Promise.allSettled([
+        initHeroAscii(kitPromise),
+        presenceReady,
+        heroImgReady,
+        displayFontReady,
+    ]);
+
+    bg?.field?.redraw();
+}
+
+if (!isLoaderPreview) {
+    prepareSite()
+        .catch((error) => console.warn("Using available site assets:", error))
+        .finally(() => {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                window.dispatchEvent(new Event("site-ready"));
+            }));
+        });
+}
 
 window.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !bg?.field) return;
-    // The field expects CSS pixels relative to its canvas, even after scrolling.
+    if (e.button !== 0 || !bg?.field?.canvas) return;
     const rect = bg.field.canvas.getBoundingClientRect();
     bg.field.pulse({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-});
+}, { passive: true });
 
 window.addEventListener("pagehide", () => {
-    bg?.destroy();
+    isDestroyed = true;
+    if (trackTimer) {
+        clearInterval(trackTimer);
+        trackTimer = null;
+    }
+    wordmarkObserver?.disconnect();
+    bg?.destroy?.();
     footerMark?.destroy?.();
 }, { once: true });
 
-async function fixlink(link) {
+function fixlink(link) {
+    if (typeof link !== "string") return "";
     if (link.includes("/https/")) {
         const match = link.match(/\/https\/(.+)\.png/);
         if (match) {
-            const extractedUrl = "https://" + match[1];
-            return decodeURIComponent(extractedUrl);
-        } else {
-            console.error("Invalid URL format for external URL");
-            return link;
+            return decodeURIComponent(`https://${match[1]}`);
         }
-    } else {
-        return link;
+        console.error("Invalid URL format for external URL");
     }
+    return link;
 }
 
 async function fetchPresence() {
     try {
-        const response = await fetch("https://fatbotproject-9826f501d8ba.herokuapp.com/infinite");
+        const response = await fetch("https://fatbotproject-9826f501d8ba.herokuapp.com/infinite", {
+            signal: AbortSignal.timeout(5000),
+        });
         if (!response.ok) throw new Error("Network response was not ok");
-        const data = await response.json();
-        return data;
+        return await response.json();
     } catch (error) {
         console.error("Error fetching presence:", error);
+        return null;
     }
 }
 
-async function create() {
+function formatTime(seconds) {
+    const safe = Math.max(0, Math.floor(seconds));
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+const STATUS_BORDER = {
+    Online: "2px solid #d8d6cf",
+    Offline: "2px solid #54534e",
+    Idle: "2px solid #9a9890",
+    Dnd: "2px solid #78766f",
+};
+
+async function renderPresence() {
+    if (trackTimer) {
+        clearInterval(trackTimer);
+        trackTimer = null;
+    }
+
     const data = await fetchPresence();
-    if (!data) return;
+    if (!data || isDestroyed) return;
 
     const stleft = document.querySelector(".stleft");
     const stdown = document.querySelector(".stdown");
-    const mar = document.createElement("div");
-    mar.className = "marquee-text";
-    
-    const img = document.createElement("img");
-    img.src = data.avatar;
-    if (data.status == "Online") {
-        img.style.border = "2px solid #d8d6cf";
-    } else if (data.status == "Offline") {
-        img.style.border = "2px solid #54534e";
-    } else if (data.status == "Idle") {
-        img.style.border = "2px solid #9a9890";
-    } else if (data.status == "Dnd") {
-        img.style.border = "2px solid #78766f";
-    }
-    try {
-        await img.decode();
-        stleft.appendChild(img);
-    } catch {
-        // Keep the local profile image if the remote avatar is unavailable.
+    const stpresence = document.querySelector(".stpresence");
+    if (!stleft || !stdown || !stpresence) return;
+
+    // Reset card slots cleanly so in-place refreshes never duplicate nodes.
+    stdown.replaceChildren();
+    stpresence.replaceChildren();
+    stpresence.style.display = "";
+
+    if (data.avatar) {
+        const img = document.createElement("img");
+        img.src = data.avatar;
+        img.alt = "INFINITE_. avatar";
+        img.width = 40;
+        img.height = 40;
+        img.decoding = "async";
+        if (STATUS_BORDER[data.status]) {
+            img.style.border = STATUS_BORDER[data.status];
+        }
+        try {
+            await img.decode();
+            if (!isDestroyed) stleft.replaceChildren(img);
+        } catch {
+            // Keep the local profile image if the remote avatar is unavailable.
+        }
     }
 
-    if (data.status == "Offline") {
-        const delta = data.delta;
+    const mar = document.createElement("div");
+    mar.className = "marquee-text";
+
+    let timeEl = null;
+    let durationEl = null;
+
+    if (data.status === "Offline") {
         const p = document.createElement("p");
         p.className = "marquee";
-        p.textContent = `Offline | Last seen ${delta}`;
-        const stpresence = document.querySelector(".stpresence");
+        p.textContent = `Offline | Last seen ${data.delta}`;
         stpresence.style.display = "none";
         mar.appendChild(p);
         stdown.appendChild(mar);
-    }
-    else {
-        if (data.return == "None") {
-            const p = document.createElement("p");
-            p.className = "marquee";
-            p.textContent = "...";
-            const stpresence = document.querySelector(".stpresence");
+    } else if (data.return === "None") {
+        const p = document.createElement("p");
+        p.className = "marquee";
+        p.textContent = "...";
+        stpresence.style.display = "none";
+        mar.appendChild(p);
+        stdown.appendChild(mar);
+    } else if (data.return === "status") {
+        const p = document.createElement("p");
+        p.className = "marquee";
+        p.textContent = data.name;
+        stpresence.style.display = "none";
+        mar.appendChild(p);
+        stdown.appendChild(mar);
+    } else if (data.return === "presence") {
+        if (data.image == null) {
             stpresence.style.display = "none";
-            mar.appendChild(p);
-            stdown.appendChild(mar);
-        }
-        if (data.return == "status") {
-            const p = document.createElement("p");
-            p.className = "marquee";
-            p.textContent = data.name;
-            const stpresence = document.querySelector(".stpresence");
-            stpresence.style.display = "none";
-            mar.appendChild(p);
-            stdown.appendChild(mar);
-        }
-        if (data.return == "presence") {
-            if (data.image == null) {
-                const stpresence = document.querySelector(".stpresence");
+        } else {
+            const art = document.createElement("img");
+            art.src = fixlink(data.image);
+            art.alt = data.name || "Activity artwork";
+            art.width = 45;
+            art.height = 45;
+            art.decoding = "async";
+            try {
+                await art.decode();
+                if (!isDestroyed) stpresence.replaceChildren(art);
+            } catch {
                 stpresence.style.display = "none";
             }
-            if (data.image != null) {
-                const stpresence = document.querySelector(".stpresence");
-                const i = document.createElement("img");
-                i.src = await fixlink(data.image);
-                try {
-                    await i.decode();
-                    stpresence.appendChild(i);
-                } catch {
-                    stpresence.style.display = "none";
-                }
-            }
-            const p = document.createElement("p");
-            p.className = "marquee";
-            if (data.type == "Listening to") {
-                const i = document.createElement("i");
-                i.className = "fa-solid fa-music";
-                stdown.appendChild(i);
-
-                const time = document.createElement("p");
-                time.className = "time";
-                stdown.appendChild(time);
-                time.style.fontWeight = "500";
-                time.style.marginLeft = "5px";
-                time.style.width = "28px";
-                time.textContent = "0:00";
-                const duration = document.createElement("p");
-                duration.className = "duration";
-                stdown.appendChild(duration);
-                duration.style.fontWeight = "500";
-                duration.style.marginLeft = "5px";
-            }
-            if (data.type == "Playing") {
-                const i = document.createElement("i");
-                i.className = "fa-solid fa-gamepad";
-                stdown.appendChild(i);
-            }
-            if (data.type == "Watching") {
-                const i = document.createElement("i");
-                i.className = "fa-solid fa-film";
-                stdown.appendChild(i);
-            }
-            const content = data.type + " " + data.name;
-            p.textContent = content;
-            mar.appendChild(p);
-            stdown.appendChild(mar);
-        }
-    }
-    const marqueeText = document.querySelector(".marquee");
-    const marqueeContainer = document.querySelector(".marquee-text");
-
-    if (!marqueeText || !marqueeContainer) return;
-
-    const containerWidth = marqueeContainer.offsetWidth;
-    const maxAllowedWidth = containerWidth;
-
-    if ((marqueeText.scrollWidth - containerWidth) > maxAllowedWidth) {
-        marqueeText.style.animation = "marquee 10s linear infinite";
-    } else {
-        marqueeText.style.animation = "none";
-        marqueeText.style.paddingLeft = "0px";
-    }
-
-    if (data.type == "Listening to") {
-        const time = document.querySelector(".time");
-        function formatTime(seconds) {
-            const m = Math.floor(seconds / 60);
-            const s = seconds % 60;
-            return `${m}:${s.toString().padStart(2, '0')}`;
         }
 
-        const duration = document.querySelector(".duration");
-        duration.textContent = ` / ${formatTime(data.duration)}`;
-        time.textContent = `${formatTime(data.currentTime)}`;
-        data.currentTime++;
-        const interval = setInterval(() => {
-            if (data.currentTime < data.duration) {
-                time.textContent = `${formatTime(data.currentTime)}`;
-                data.currentTime++;
+        const p = document.createElement("p");
+        p.className = "marquee";
+
+        if (data.type === "Listening to") {
+            const icon = document.createElement("i");
+            icon.className = "fa-solid fa-music";
+            stdown.appendChild(icon);
+
+            if (data.duration > 0) {
+                timeEl = document.createElement("p");
+                timeEl.className = "time";
+                timeEl.style.fontWeight = "500";
+                timeEl.style.marginLeft = "5px";
+                timeEl.style.width = "28px";
+                timeEl.textContent = formatTime(data.currentTime);
+                stdown.appendChild(timeEl);
+
+                durationEl = document.createElement("p");
+                durationEl.className = "duration";
+                durationEl.style.fontWeight = "500";
+                durationEl.style.marginLeft = "5px";
+                durationEl.textContent = ` / ${formatTime(data.duration)}`;
+                stdown.appendChild(durationEl);
+            }
+        } else if (data.type === "Playing") {
+            const icon = document.createElement("i");
+            icon.className = "fa-solid fa-gamepad";
+            stdown.appendChild(icon);
+        } else if (data.type === "Watching") {
+            const icon = document.createElement("i");
+            icon.className = "fa-solid fa-film";
+            stdown.appendChild(icon);
+        }
+
+        p.textContent = `${data.type} ${data.name}`;
+        mar.appendChild(p);
+        stdown.appendChild(mar);
+    }
+
+    const marqueeText = mar.querySelector(".marquee");
+    if (marqueeText) {
+        requestAnimationFrame(() => {
+            const containerWidth = mar.offsetWidth;
+            if ((marqueeText.scrollWidth - containerWidth) > containerWidth) {
+                marqueeText.style.animation = "marquee 10s linear infinite";
             } else {
-                clearInterval(interval);
-                document.location.reload();
+                marqueeText.style.animation = "none";
+                marqueeText.style.paddingLeft = "0px";
+            }
+        });
+    }
+
+    if (data.type === "Listening to" && data.duration > 0 && timeEl) {
+        const startedBelowDuration = data.currentTime < data.duration;
+        const baseTime = data.currentTime;
+        const startedAt = performance.now();
+
+        trackTimer = setInterval(() => {
+            const elapsed = baseTime + Math.floor((performance.now() - startedAt) / 1000);
+            if (elapsed < data.duration) {
+                timeEl.textContent = formatTime(elapsed);
+            } else {
+                timeEl.textContent = formatTime(data.duration);
+                clearInterval(trackTimer);
+                trackTimer = null;
+                // Refresh presence in place instead of reloading the whole page.
+                if (startedBelowDuration && !isDestroyed) {
+                    setTimeout(() => renderPresence(), 1500);
+                }
             }
         }, 1000);
     }
 }
 
-const bgMusic = document.getElementById('bg-music');
-const muteBtn = document.getElementById('mute-btn');
-const muteIcon = muteBtn.querySelector('i');
-const volumeSlider = document.getElementById('volume-slider');
-const volumeText = document.getElementById('volume-text');
+const bgMusic = document.getElementById("bg-music");
+const muteBtn = document.getElementById("mute-btn");
+const muteIcon = muteBtn.querySelector("i");
+const volumeSlider = document.getElementById("volume-slider");
+const volumeText = document.getElementById("volume-text");
 
 bgMusic.volume = 0.5;
 
 const updateVolumeIcon = () => {
-    if (bgMusic.muted || bgMusic.volume === 0) {
-        muteIcon.className = 'fa-solid fa-volume-xmark';
+    if (bgMusic.muted || bgMusic.volume === 0 || bgMusic.paused) {
+        muteIcon.className = "fa-solid fa-volume-xmark";
     } else if (bgMusic.volume < 0.5) {
-        muteIcon.className = 'fa-solid fa-volume-low';
+        muteIcon.className = "fa-solid fa-volume-low";
     } else {
-        muteIcon.className = 'fa-solid fa-volume-high';
+        muteIcon.className = "fa-solid fa-volume-high";
     }
 };
 
 const startAudio = () => {
+    if (!bgMusic.paused) {
+        document.removeEventListener("click", startAudio);
+        return;
+    }
     bgMusic.play().then(() => {
         updateVolumeIcon();
-        document.removeEventListener('click', startAudio);
+        document.removeEventListener("click", startAudio);
     }).catch(() => {
-        muteIcon.className = 'fa-solid fa-volume-xmark';
+        muteIcon.className = "fa-solid fa-volume-xmark";
     });
 };
 
-document.addEventListener('click', startAudio, { once: true });
+document.addEventListener("click", startAudio);
 
-muteBtn.addEventListener('click', (e) => {
+muteBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    bgMusic.muted = !bgMusic.muted;
-    updateVolumeIcon();
+    if (bgMusic.paused) {
+        bgMusic.muted = false;
+        if (bgMusic.volume === 0) {
+            bgMusic.volume = 0.5;
+            volumeSlider.value = "50";
+            volumeText.textContent = "50%";
+        }
+        startAudio();
+    } else {
+        bgMusic.muted = !bgMusic.muted;
+        updateVolumeIcon();
+    }
 });
 
-volumeSlider.addEventListener('input', (e) => {
-    const val = e.target.value;
+volumeSlider.addEventListener("input", (e) => {
+    const val = Number(e.target.value);
     bgMusic.volume = val / 100;
     volumeText.textContent = `${val}%`;
-    if (val > 0) bgMusic.muted = false;
+    if (val > 0) {
+        bgMusic.muted = false;
+        if (bgMusic.paused) startAudio();
+    }
     updateVolumeIcon();
 });

@@ -1,10 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700;800&family=Kanit:wght@500;600;700;800;900&family=Montserrat:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
-@font-face {
-  font-family: "Allura";
-  src: url("Allura-Regular.ttf") format("truetype");
-}
-
 :root {
   color-scheme: dark;
   --background: #0c0c0b;
@@ -20,8 +13,8 @@
   --ascii-ink: #8f8d86;
   --ascii-ink-strong: #d8d6cf;
   --font-display: "Kanit", "Space Grotesk", sans-serif;
-  --font-body: "Space Grotesk", "Montserrat", sans-serif;
-  --font-sans: "Geist", "Montserrat", sans-serif;
+  --font-body: "Space Grotesk", sans-serif;
+  --font-sans: "Geist", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -44,6 +37,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html.is-loading {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+
 body {
   --status-height: 70px;
   padding-top: var(--status-height);
@@ -52,11 +50,12 @@ body {
   align-items: center;
   flex-direction: column;
   position: relative;
+  min-height: 100vh;
 }
 
 .container {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -71,13 +70,11 @@ body {
   max-width: 450px;
   display: flex;
   flex-direction: column;
-  transition: all ease-in-out 0.2s;
 }
 
 .card .top {
   margin-top: 20px;
   width: 100%;
-  height: 45%;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -104,6 +101,7 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  contain: layout style paint;
 }
 
 @keyframes shimmer {
@@ -126,7 +124,6 @@ body {
 
 .card .middle {
   width: 100%;
-  height: 15%;
   display: flex;
   align-items: flex-start;
   flex-direction: column;
@@ -173,7 +170,6 @@ body {
 
 .card .bottom {
   width: 100%;
-  height: 40%;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -198,6 +194,7 @@ body {
   margin-top: 14px;
 }
 
+/* Preserve original liquid-glass distortion while relying on sRGB tight filter bounds */
 .card .bottom .boxes a,
 .card .bottom .boxes-2 a {
   font-size: 50px;
@@ -206,7 +203,7 @@ body {
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  transition: all 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
   margin-top: 8px;
   margin-right: 7px;
   -webkit-backdrop-filter: url(#liquid-glass-distortion);
@@ -214,7 +211,7 @@ body {
   background-color: rgba(20, 20, 19, 0.72);
   border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(236, 234, 228, 0.06), 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 .card .bottom .boxes a:hover,
@@ -250,12 +247,12 @@ body {
 .container .img img {
   width: 400px;
   height: 400px;
-  scale: 1.0;
-  transition: all 0.25s ease-in-out;
+  transform: scale(1);
+  transition: transform 0.25s ease-in-out;
 }
 
 .container .img img:hover {
-  scale: 1.03;
+  transform: scale(1.03);
 }
 
 .container .img .line {
@@ -283,6 +280,7 @@ body {
   position: relative;
   overflow: hidden;
   container-type: inline-size;
+  contain: layout paint;
 }
 
 /* Crop the engine's 1800 × 520 canvas to the lettering. */
@@ -348,7 +346,8 @@ body {
   background-color: rgba(20, 20, 19, 0.75);
   border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(236, 234, 228, 0.06), 0 8px 32px rgba(0, 0, 0, 0.45);
+  contain: layout style;
 }
 
 .dstat .stcard .stleft {
@@ -402,6 +401,7 @@ body {
   align-items: flex-start;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
 }
 
 .stup {
@@ -446,7 +446,8 @@ body {
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--muted);
-  margin-right: 0px;
+  margin-right: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .stdown .marquee {
@@ -457,6 +458,7 @@ body {
   display: inline-block;
   padding-left: 100%;
   animation: marquee 10s linear infinite;
+  will-change: transform;
 }
 
 .loader {
@@ -466,11 +468,23 @@ body {
   background: var(--background);
   display: grid;
   place-items: center;
-  transition: opacity .4s, visibility .4s;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
 }
-.loader canvas { width: min(96vw, 480px, 110vh); }
-.loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
-html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
+
+.loader canvas {
+  width: min(96vw, 480px, 110vh);
+}
+
+.loader.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader.hidden {
+  display: none;
+}
+
 .loader nav {
   position: absolute;
   bottom: 6%;
@@ -480,6 +494,7 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   justify-content: center;
   width: min(96%, 660px);
 }
+
 .loader button {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -488,16 +503,27 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   padding: 9px 12px;
   cursor: pointer;
 }
-.loader button:hover { border-color: var(--muted); }
-.loader button[aria-pressed=true] { color: var(--background); background: var(--foreground); }
-.loader a { font: 13px var(--font-mono); padding: 10px; }
+
+.loader button:hover {
+  border-color: var(--muted);
+}
+
+.loader button[aria-pressed="true"] {
+  color: var(--background);
+  background: var(--foreground);
+}
+
+.loader a {
+  font: 13px var(--font-mono);
+  padding: 10px;
+}
 
 @keyframes marquee {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translate3d(-100%, 0, 0);
   }
 }
 
@@ -540,7 +566,7 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   background-color: rgba(20, 20, 19, 0.75);
   border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 rgba(236, 234, 228, 0.06), 0 4px 24px rgba(0, 0, 0, 0.4);
   transition: width 0.3s ease-in-out, border-color 0.2s ease;
 }
 
@@ -574,8 +600,9 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   margin: 0 5px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.3s ease;
   -webkit-appearance: none;
+  appearance: none;
   background: transparent;
 }
 
@@ -590,13 +617,13 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   color: var(--muted);
   min-width: 35px;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.3s ease;
+  font-variant-numeric: tabular-nums;
 }
 
 #volume-container:is(:hover, :focus-within) #volume-text {
   opacity: 1;
 }
-
 
 #volume-slider:focus {
   outline: none;
@@ -619,7 +646,7 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   -webkit-appearance: none;
   margin-top: -4px;
   box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
-  transition: transform 0.2s;
+  transition: transform 0.2s ease;
 }
 
 #volume-slider::-webkit-slider-thumb:hover {
@@ -642,9 +669,16 @@ html:has(.loader:not(.done)) { overflow-y: hidden; scrollbar-gutter: stable; }
   cursor: pointer;
   border: none;
   box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
-  transition: transform 0.2s;
+  transition: transform 0.2s ease;
 }
 
 #volume-slider::-moz-range-thumb:hover {
   transform: scale(1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card .top h1,
+  .stdown .marquee {
+    animation: none;
+  }
 }
